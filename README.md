@@ -7,8 +7,8 @@ processors and how much of the energy they drew is reckoned to be the tree's.
 
 Its first use is as the observer of a run of provable: `provable check
 --observer nixmon-observe` has each step's record say what the step's processes opened
-outside the step's own folders. provable is a project of its own: nixmon is neither part
-of it nor needs it to run, and the flake's `provable` input says where it is.
+outside the step's own folders. provable is a project of its own
+(<https://github.com/breathe/provable>): nixmon is neither part of it nor needs it to run.
 
 It is built and tested for `x86_64-linux` only today.
 
