@@ -1,0 +1,28 @@
+[package]
+name = "nixmon"
+version = "0.1.0"
+edition = "2024"
+description = "A tracing daemon for Linux: what one process tree starts and opens, as the kernel saw it"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "nixmond"
+path = "src/bin/nixmond.rs"
+
+[[bin]]
+name = "nixmon-observe"
+path = "src/bin/nixmon_observe.rs"
+
+[dependencies]
+aya = { version = "0.14", default-features = false }
+libc = "0.2"
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[profile.release]
+debug = 1

@@ -1,0 +1,44 @@
+{
+  "nodes": {
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1794552581,
+        "narHash": "sha256-qXFIqA6FCcx7XeDzw0ZNlkDT9UiCzrNDwK8RuU8RcHM=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "f1e5c356f35d07e7b71a6b5e6c9338e0b029e0c0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-26.05",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "provable": {
+      "locked": {
+        "lastModified": 1797454302,
+        "narHash": "sha256-7BbksL0hXWJH8oNX4trSh7SyEEG7fVl9QY2+nEl2jt8=",
+        "ref": "refs/provable/channel/main",
+        "rev": "b5041c65364b2df173aee668a58071f9ea064da6",
+        "revCount": 234,
+        "type": "git",
+        "url": "https://github.com/breathe/provable"
+      },
+      "original": {
+        "ref": "refs/provable/channel/main",
+        "type": "git",
+        "url": "https://github.com/breathe/provable"
+      }
+    },
+    "root": {
+      "inputs": {
+        "nixpkgs": "nixpkgs",
+        "provable": "provable"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
