@@ -1,5 +1,5 @@
 # A machine with the daemon under its own unit, and a user who may ask it. In it a real
-# `provable check --observer` runs a small flake's one check (nix/fixture), and the test
+# `provable prove --observer` runs a small flake's one check (nix/fixture), and the test
 # reads what provable recorded of the step and what nixmon wrote.
 #
 # What it shows, on the kernel it is given:

@@ -58,7 +58,7 @@ with subtest("a real run of provable is observed"):
     machine.succeed("su - asker -c 'cp -rL /etc/nixmon_fixture fixture && chmod -R u+w fixture'")
     print(
         machine.succeed(
-            "su - asker -c 'cd fixture && provable check --observer /run/current-system/sw/bin/nixmon-observe 2>&1'"
+            "su - asker -c 'cd fixture && provable prove --observer /run/current-system/sw/bin/nixmon-observe 2>&1'"
         )
     )
     step = json.loads(machine.succeed("cat /home/asker/fixture/.provable/runs/*/steps/*_step.json"))
@@ -148,7 +148,7 @@ with subtest("nixmon wrote each thing the step did, and ended with the lease"):
 with subtest("nothing is followed once the run is over"):
     machine.succeed("systemctl is-active nixmon")
     assert attached() == without, (attached(), without)
-    machine.succeed("su - asker -c 'cd fixture && provable check --recheck --observer /run/current-system/sw/bin/nixmon-observe 2>&1'")
+    machine.succeed("su - asker -c 'cd fixture && provable prove --recheck --observer /run/current-system/sw/bin/nixmon-observe 2>&1'")
 
 with subtest("a file copied without a byte of it being read is still seen to be opened"):
     # A filesystem that can give a copy the same blocks as its source: the copy is made by

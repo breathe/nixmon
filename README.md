@@ -5,7 +5,7 @@ programs the tree's processes started and which files they opened, one event to 
 Asked to (`nixmon-observe --usage`), it also says how long the tree ran on the machine's
 processors and how much of the energy they drew is reckoned to be the tree's.
 
-Its first use is as the observer of a run of provable: `provable check
+Its first use is as the observer of a run of provable: `provable prove
 --observer nixmon-observe` has each step's record say what the step's processes opened
 outside the step's own folders. provable is a project of its own
 (<https://github.com/breathe/provable>): nixmon is neither part of it nor needs it to run.
@@ -54,7 +54,7 @@ On NixOS, take the flake's module and turn the service on:
 Then:
 
 ```
-provable check --observer /run/current-system/sw/bin/nixmon-observe
+provable prove --observer /run/current-system/sw/bin/nixmon-observe
 ```
 
 `docs/observer.md` says what is written, what the service needs and why, and what is not
@@ -62,12 +62,12 @@ seen.
 
 ## Working on it
 
-`nix develop` gives the toolchain. `provable check` runs the checks:
+`nix develop` gives the toolchain. `provable prove` runs the checks:
 
 | Check | What it is |
 |---|---|
 | `fmt`, `clippy`, `compile`, `tests` | The Rust code, with the kernel stood in for: no privilege needed. |
-| `observed-latest`, `observed-default` | A machine booted by Nix with the daemon under its own unit, in which a real `provable check --observer` runs and what it recorded is read. One for the newest kernel, one for the kernel a machine has when it asks for none. Root exists only inside that machine. |
+| `observed-latest`, `observed-default` | A machine booted by Nix with the daemon under its own unit, in which a real `provable prove --observer` runs and what it recorded is read. One for the newest kernel, one for the kernel a machine has when it asks for none. Root exists only inside that machine. |
 
 Nothing here needs root on the machine it is developed on.
 
