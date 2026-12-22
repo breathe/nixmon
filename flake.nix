@@ -138,19 +138,6 @@
       # no other project's record in its place.
       provable.project = "nixmon";
 
-      # The keys that signed the channel before the machine's own did, until what they signed
-      # is replaced: one for the channel's commits, and a post-quantum one that co-signs them.
-      # Their public halves are in authorities.lock, from which the target's pins are read.
-      provable.authorities = {
-        nixmon-channel = {
-          holder = "gate";
-        };
-        nixmon-channel-pq = {
-          holder = "gate";
-          algorithm = "mldsa65";
-        };
-      };
-
       provable.targets.main.checks.${system} = [
         "fmt"
         "clippy"
@@ -176,10 +163,6 @@
       provable.targets.main.channelCosigner = "this-machine-pq";
       provable.targets.main.channelKeys = [
         (lib.removeSuffix "\n" (builtins.readFile ./keys/machine.pub))
-        (lib.removeSuffix "\n" (builtins.readFile ./keys/machine_mldsa65.pub))
-        # The keys before those, until what they signed is replaced.
-        (provable'.lib.pin ./authorities.lock "nixmon-channel")
-        (provable'.lib.pin ./authorities.lock "nixmon-channel-pq")
-      ];
+        (lib.removeSuffix "\n" (builtins.readFile ./keys/machine_mldsa65.pub))      ];
     };
 }
