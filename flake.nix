@@ -138,10 +138,9 @@
       # no other project's record in its place.
       provable.project = "nixmon";
 
-      # The keys a channel of admitted commits will be signed by, each held by the hardware
-      # of the machine that gates: one that signs the channel's commits, and a post-quantum
-      # one that co-signs them. `provable authority sync --machine gate` makes them there and
-      # writes their public halves to authorities.lock, from which the target's pins are read.
+      # The keys that signed the channel before the machine's own did, until what they signed
+      # is replaced: one for the channel's commits, and a post-quantum one that co-signs them.
+      # Their public halves are in authorities.lock, from which the target's pins are read.
       provable.authorities = {
         nixmon-channel = {
           holder = "gate";
@@ -166,15 +165,19 @@
 
       # The channel of admitted commits is pushed to where the repository is published. It
       # gives the admitted commit's own outputs (the package, the module), and each of its
-      # commits is signed by the two keys above: whoever follows it names them and takes
+      # commits is signed by the gating machine's own two keys, `this-machine` in its routes,
+      # which it signs with for every project: whoever follows it names them and takes
       # nothing another key signed. The target offers nothing yet (no `channel`), and the
       # gate publishes no channel for a target that offers nothing: until it does, this
       # says only how one will be signed and where it will go.
       provable.targets.main.channelRemote = "origin";
       provable.targets.main.channelSource = { };
-      provable.targets.main.channelAuthority = "nixmon-channel";
-      provable.targets.main.channelCosigner = "nixmon-channel-pq";
+      provable.targets.main.channelAuthority = "this-machine";
+      provable.targets.main.channelCosigner = "this-machine-pq";
       provable.targets.main.channelKeys = [
+        (lib.removeSuffix "\n" (builtins.readFile ./keys/machine.pub))
+        (lib.removeSuffix "\n" (builtins.readFile ./keys/machine_mldsa65.pub))
+        # The keys before those, until what they signed is replaced.
         (provable'.lib.pin ./authorities.lock "nixmon-channel")
         (provable'.lib.pin ./authorities.lock "nixmon-channel-pq")
       ];
