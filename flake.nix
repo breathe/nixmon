@@ -134,6 +134,10 @@
 
       provable.homes = [ "CARGO_HOME" ];
 
+      # The project's name, which the channel's record carries: a follower that names it takes
+      # no other project's record in its place.
+      provable.project = "nixmon";
+
       # The keys a channel of admitted commits will be signed by, each held by the hardware
       # of the machine that gates: one that signs the channel's commits, and a post-quantum
       # one that co-signs them. `provable authority sync --machine gate` makes them there and
