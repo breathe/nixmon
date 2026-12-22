@@ -163,6 +163,7 @@
       provable.targets.main.channelCosigner = "this-machine-pq";
       provable.targets.main.channelKeys = [
         (lib.removeSuffix "\n" (builtins.readFile ./keys/machine.pub))
-        (lib.removeSuffix "\n" (builtins.readFile ./keys/machine_mldsa65.pub))      ];
+        (lib.removeSuffix "\n" (builtins.readFile ./keys/machine_mldsa65.pub))
+      ];
     };
 }
