@@ -161,6 +161,9 @@
         "observed-default"
       ];
 
+      # The gate admits each commit that lands on main, with nobody asking.
+      provable.targets.main.on.branch = "main";
+
       # The channel of admitted commits is pushed to where the repository is published. It
       # gives the admitted commit's own outputs (the package, the module), and each of its
       # commits is signed by the two keys above: whoever follows it names them and takes
