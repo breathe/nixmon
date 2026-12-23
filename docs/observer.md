@@ -182,6 +182,12 @@ been measured.
 
 ## What is not seen
 
+- **A program the kernel passed over.** The kernel runs one of these programs once at a
+  time on a processor. When a task is taken off a processor in the middle of one, and the
+  task that follows there arrives at the same program, the kernel passes over it and
+  counts that in a place of its own (`recursion_misses`). The daemon does not read that
+  count, so an event lost this way has no `lost` line: here the third rule is not kept.
+  How often it happens has not been measured.
 - **A question asked of a file already open** (by its descriptor) is not a look: no name
   was asked for.
 - **An open that only names a file** (`O_PATH`) and succeeds is written neither as an open
