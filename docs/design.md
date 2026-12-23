@@ -109,6 +109,43 @@ The live view of a tree, from provable's collector. The collector answers one as
 time, and a window that held it would turn a run away. That is provable's to change, and
 only if steps 1 and 3 show the view is wanted.
 
+### 5. What a step says of itself
+
+Everything above is seen from outside a process: what it opened, how long it ran, what
+it drew. None of it knows what the program was doing. A program can say that itself, and
+many already do: in Rust the libraries of the common kind speak through one interface
+(`tracing`: a stretch of work with its beginning, its end and what it is part of, and
+things that happened, each with named values), and the older ones through another
+(`log`). Nothing in the language's own library defines either; they are what the crates
+agreed on.
+
+What only the program can say:
+
+- **Why time passed.** Which request, query, file or test a stretch of time was for, and
+  which stretch it was part of. From outside there is only a process that ran.
+- **Its own counts.** Requests served, cache hits, rows read, the length of a queue.
+- **What it decided.** A retry, a fallback, an error it handled and went on from.
+- **What ties work together across processes.** That this stretch in one process was
+  caused by that one in another, where the two are not parent and child.
+
+The parts fall as the rest do:
+
+- **provable gathers it.** A step's processes are given somewhere to say it, and what
+  they say is kept with the step. provable has a place where a step sends events of its
+  own already; whether that carries this at the rate programs speak is not known. Two
+  other ways in exist and are provable's to weigh: the wire form other languages share
+  (OTLP), taken on a socket of the machine's own, and the marks a program leaves for the
+  kernel to stop at (USDT), which the collector could read where it already is and which
+  cost a program nearly nothing while nobody reads them.
+- **nixmon shows it**, beside the step's time and energy: where the step's time went by
+  the program's own account, laid against what the kernel saw.
+
+The third rule bears on it twice. What a program says is its own word and is drawn as
+that, apart from what was measured. And what was said and not kept (dropped because the
+way in was full, or cut because it was too much) is counted and shown.
+
+It waits on provable gathering it, and is after the runs and the machine.
+
 ## How it reads
 
 nixmon reads through what provable supports and parses none of provable's files by
