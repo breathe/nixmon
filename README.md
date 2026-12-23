@@ -35,9 +35,9 @@ What the tree uses is said in lines of its own; `docs/observer.md` says what is 
 (time) and what is reckoned from it (the tree's part of the energy), and what neither
 knows. The reading of a real energy counter was tried by hand and is held by no test.
 
-Where nixmon is going is in `docs/design.md`: provable has a collector of its own now, and
-nixmon is to become the program that shows a person what was recorded. None of that is
-built.
+What nixmon is meant to be is in `docs/design.md`: the program that shows a person what
+provable recorded on a machine. What stands between that and what is here is in
+`docs/status.md`.
 
 Not built yet: following a program the system starts for a step (`adopted`), energy
 outside the processor, any interface for a person.
