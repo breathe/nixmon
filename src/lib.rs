@@ -17,6 +17,9 @@
 //! - `serve`: the daemon, which answers one asker at a time on a socket.
 //! - `ask`: the program a run starts as its observer, which asks the daemon and writes what
 //!   it answers to the run's file.
+//!
+//! And what nixmon is to become (docs/design.md), which shows and gathers nothing:
+//! - `runs`: what the window of runs shows, read through provable's reader.
 
 pub mod ask;
 pub mod energy;
@@ -25,6 +28,7 @@ pub mod kernel;
 pub mod line;
 pub mod path;
 pub mod record;
+pub mod runs;
 pub mod serve;
 pub mod usage;
 pub mod watch;

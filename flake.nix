@@ -29,6 +29,13 @@
         NIXMON_BPF_INCLUDE = "${pkgs.libbpf}/include:${pkgs.linuxHeaders}/include";
       };
 
+      # provable's reader is two crates of provable's repository, taken by the commit
+      # Cargo.lock names: the hash of that commit's source, for each.
+      readerHashes = {
+        "provable-records-0.0.0" = "sha256-WbvTJhf/dW4Wc2SO8EMvVbX9wDM17bTkiIHUZk4bRWA=";
+        "provable-steps-0.0.0" = "sha256-WbvTJhf/dW4Wc2SO8EMvVbX9wDM17bTkiIHUZk4bRWA=";
+      };
+
       # Everything the crate reads: its key.
       src = lib.fileset.toSource {
         root = ./.;
@@ -47,6 +54,7 @@
         version = (lib.importTOML ./Cargo.toml).package.version;
         inherit src;
         cargoLock.lockFile = ./Cargo.lock;
+        cargoLock.outputHashes = readerHashes;
         env = bpf;
         # The tests run as checks of their own.
         doCheck = false;
@@ -129,6 +137,7 @@
         provable'.lib.cargo {
           inherit pkgs src;
           shell = toolchain;
+          outputHashes = readerHashes;
         }
         // lib.mapAttrs (name: _: machine name) machines;
 

@@ -20,9 +20,17 @@ is the tracing daemon the design replaces.
 
 ## The runs
 
-- **The window does not exist.** Its frame, the lists of repositories, runs and steps,
-  how a run stands, durations and the log: **after** provable's reader
-  (`provable_steps::runs`) is on provable's main.
+- **Nothing is drawn.** What the window shows of a state folder's runs, a run's steps and
+  a step's log is read and tested (`src/runs.rs`), each gap as a value of its own. The
+  window that draws it does not exist.
+- **The repositories cannot be listed.** The status file has no reader nixmon may be
+  built with: its type is inside provable's command, and is written, never read back.
+  **After** provable gives one. Until then a state folder is named to nixmon by whoever
+  starts it.
+- **Why a step ran again** is in a step's record with no type (`reuse`). **After** the
+  reader gives it one, as for a step's use.
+- **A list cut short and a raw file not kept** have no value yet: both are of what an
+  observer saw, which waits for the same types.
 - **A step's use** (time on the processors, energy, files outside, what was lost):
   **after** the reader gives those values types.
 - **"Ended" is worked out, not recorded**: a run killed between two of its steps reads as
