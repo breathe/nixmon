@@ -7,13 +7,13 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 /// A process id no process has: past the most the system gives.
-const GONE: u32 = 0x3fff_ffff;
+pub(crate) const GONE: u32 = 0x3fff_ffff;
 
 /// A state folder of this test's own, removed with it.
-struct State(PathBuf);
+pub(crate) struct State(pub(crate) PathBuf);
 
 impl State {
-    fn new() -> State {
+    pub(crate) fn new() -> State {
         static NEXT: AtomicU32 = AtomicU32::new(0);
         let name = format!(
             "nixmon-runs-{}-{}",
@@ -26,18 +26,18 @@ impl State {
     }
 
     /// A record, written as provable writes one.
-    fn said<T: serde::Serialize + Schema>(&self, name: &str, record: &T) {
+    pub(crate) fn said<T: serde::Serialize + Schema>(&self, name: &str, record: &T) {
         create(&DirectoryStore::new(&self.0), &Name::new(name).unwrap(), record).unwrap();
     }
 
     /// Bytes that are not provable's to have written.
-    fn wrote(&self, name: &str, bytes: &str) {
+    pub(crate) fn wrote(&self, name: &str, bytes: &str) {
         let path = self.0.join(name);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, bytes).unwrap();
     }
 
-    fn begin(&self, run: &str, pid: u32, checks: &[&str]) {
+    pub(crate) fn begin(&self, run: &str, pid: u32, checks: &[&str]) {
         let record = RunRecord {
             run: run.into(),
             pid,
@@ -49,7 +49,7 @@ impl State {
         self.said(&format!("runs/{run}/run.json"), &record);
     }
 
-    fn end(&self, run: &str, position: u32, step: &str, change: impl FnOnce(&mut StepRecord)) {
+    pub(crate) fn end(&self, run: &str, position: u32, step: &str, change: impl FnOnce(&mut StepRecord)) {
         let mut record = StepRecord {
             run: run.into(),
             position,
@@ -71,7 +71,7 @@ impl State {
         self.said(&format!("runs/{run}/steps/{position:02}_{step}.json"), &record);
     }
 
-    fn run(&self, run: &str) -> Run {
+    pub(crate) fn run(&self, run: &str) -> Run {
         Run::of(&self.0, run)
     }
 }

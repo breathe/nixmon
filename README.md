@@ -44,6 +44,14 @@ outside the processor, any interface for a person.
 
 ## Using it
 
+The window, which is new and shows little yet (`docs/status.md`):
+
+```
+nix run .#window -- <repository>/.provable
+```
+
+The daemon:
+
 On NixOS, take the flake's module and turn the service on:
 
 ```nix

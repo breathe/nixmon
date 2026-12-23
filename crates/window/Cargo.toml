@@ -1,0 +1,27 @@
+[package]
+name = "nixmon-window"
+version = "0.1.0"
+edition = "2024"
+description = "The window of nixmon: what provable recorded on a machine, shown to a person"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "nixmon"
+path = "src/main.rs"
+
+[dependencies]
+# The window. No feature that fetches or decodes pictures, and no async runtime of its own.
+iced = { version = "0.14", default-features = false, features = ["wgpu", "tiny-skia", "x11", "wayland", "thread-pool"] }
+# provable's reader of what it recorded, and the records' own types: the one way the window
+# of runs reads. A take of provable's channel moves this with the flake's lock.
+provable-records = { git = "https://github.com/breathe/provable", rev = "871e430c4d849f6955cd8582625d50ccd8759593" }
+provable-steps = { git = "https://github.com/breathe/provable", rev = "871e430c4d849f6955cd8582625d50ccd8759593" }
+serde_json = "1"
+
+[dev-dependencies]
+iced_test = "0.14"
+serde = "1"
+
+[lints.rust]
+unsafe_code = "forbid"

@@ -1,3 +1,9 @@
+[workspace]
+members = [".", "crates/window"]
+# The daemon alone is what a bare `cargo build` makes: the window is asked for by name.
+default-members = ["."]
+resolver = "3"
+
 [package]
 name = "nixmon"
 version = "0.1.0"
@@ -17,14 +23,9 @@ path = "src/bin/nixmon_observe.rs"
 [dependencies]
 aya = { version = "0.14", default-features = false }
 libc = "0.2"
-serde_json = "1"
-# provable's reader of what it recorded, and the records' own types: the one way the window
-# of runs reads. A take of provable's channel moves this with the flake's lock.
-provable-records = { git = "https://github.com/breathe/provable", rev = "871e430c4d849f6955cd8582625d50ccd8759593" }
-provable-steps = { git = "https://github.com/breathe/provable", rev = "871e430c4d849f6955cd8582625d50ccd8759593" }
 
 [dev-dependencies]
-serde = "1"
+serde_json = "1"
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

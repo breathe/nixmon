@@ -313,4 +313,4 @@ pub fn ms(timestamp: &str) -> Option<i64> {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

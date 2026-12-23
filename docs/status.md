@@ -16,13 +16,22 @@ is the tracing daemon the design replaces.
 
 ## The rules
 
-- **One at a time** is held by the daemon for itself. Nothing holds it for a window.
+- **One at a time** is held by the daemon for itself. Nothing holds it for the window: a
+  second `nixmon` opens a second one.
 
 ## The runs
 
-- **Nothing is drawn.** What the window shows of a state folder's runs, a run's steps and
-  a step's log is read and tested (`src/runs.rs`), each gap as a value of its own. The
-  window that draws it does not exist.
+- **The window has been on no screen.** `nixmon STATE` (`crates/window`) shows one state
+  folder's runs, a run's steps and what a step printed, and is tested with no screen. It
+  was drawn into a picture of this repository's own runs and looked at. Nobody has opened
+  it on a screen, and no machine installs it.
+- **It follows nothing.** It reads when it opens, when something is picked and when
+  "read again" is pressed. The design has it watch the status file and the folder of
+  the run it shows.
+- **What a step printed cannot be selected**, and is drawn whole: a long log is read in
+  parts of 64 KiB and every part read is laid out.
+- **The list of runs draws every row it has read**, fifty at a time, and not only those
+  in view.
 - **The repositories cannot be listed.** The status file has no reader nixmon may be
   built with: its type is inside provable's command, and is written, never read back.
   **After** provable gives one. Until then a state folder is named to nixmon by whoever

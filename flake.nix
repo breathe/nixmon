@@ -46,6 +46,7 @@
           ./rustfmt.toml
           ./src
           ./bpf
+          ./crates
         ];
       };
 
@@ -56,9 +57,48 @@
         cargoLock.lockFile = ./Cargo.lock;
         cargoLock.outputHashes = readerHashes;
         env = bpf;
+        # The daemon and what asks it: the window is a package of its own.
+        cargoBuildFlags = [
+          "--package"
+          "nixmon"
+        ];
         # The tests run as checks of their own.
         doCheck = false;
         meta.mainProgram = "nixmond";
+      };
+
+      # What the window opens as it starts, and is not linked with: the ways to a screen and
+      # to the machine's graphics.
+      opened = [
+        pkgs.wayland
+        pkgs.libxkbcommon
+        pkgs.vulkan-loader
+        pkgs.libglvnd
+        pkgs.libx11
+        pkgs.libxcursor
+        pkgs.libxi
+        pkgs.libxrandr
+      ];
+
+      # The window: `nixmon`.
+      window = pkgs.rustPlatform.buildRustPackage {
+        pname = "nixmon-window";
+        version = (lib.importTOML ./crates/window/Cargo.toml).package.version;
+        inherit src;
+        cargoLock.lockFile = ./Cargo.lock;
+        cargoLock.outputHashes = readerHashes;
+        env = bpf;
+        cargoBuildFlags = [
+          "--package"
+          "nixmon-window"
+        ];
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        doCheck = false;
+        postInstall = ''
+          wrapProgram $out/bin/nixmon \
+            --prefix LD_LIBRARY_PATH : /run/opengl-driver/lib:${lib.makeLibraryPath opened}
+        '';
+        meta.mainProgram = "nixmon";
       };
 
       # What the checks run with. provable is not in it, so a new provable does not make
@@ -117,7 +157,7 @@
     {
       packages.${system} = {
         default = nixmon;
-        inherit nixmon;
+        inherit nixmon window;
       };
 
       nixosModules.default = import ./nix/module.nix { inherit self; };
