@@ -1,5 +1,6 @@
 use super::*;
 use provable_records::{DirectoryStore, Name, Schema, create};
+use provable_steps::output::{Said, Usage};
 use provable_steps::runs::{Rule, RunBeginning, RunRecord, RunStopped};
 use provable_steps::{ActsAs, Cause, Kind};
 use std::fs;
@@ -161,12 +162,18 @@ fn a_run_record_of_a_form_not_known_is_told_from_a_damaged_one() {
         r#"{"schema":"provable.run.v9","run":"later"}"#,
     );
     let row = shown(&state.run("later"));
-    let unknown = Not::Unknown {
-        schema: "provable.run.v9".into(),
+    let Err(unknown @ Not::Unknown { .. }) = &row.began else {
+        panic!("a form not known: {:?}", row.began)
     };
-    assert_eq!(row.began, Err(unknown.clone()));
-    assert_eq!(row.stands, Err(unknown.clone()));
-    assert_eq!(unknown.said(), "a record nixmon cannot read (provable.run.v9)");
+    assert!(matches!(unknown, Not::Unknown { schema, .. } if schema == "provable.run.v9"));
+    assert_eq!(row.stands.as_ref(), Err(unknown));
+    // The reader's own words for it are shown: that a later provable wrote it.
+    let said = unknown.said();
+    assert!(
+        said.starts_with("a record nixmon cannot read: it is a provable.run.v9"),
+        "{said}"
+    );
+    assert!(said.contains("a later provable wrote"), "{said}");
 
     state.wrote("runs/torn/run.json", r#"{"schema":"provable.run.v2","run":"#);
     assert!(matches!(
@@ -238,16 +245,52 @@ fn a_step_whose_record_cannot_be_read_is_listed_with_why_and_the_others_are_read
         .map(|step| (step.step.as_str(), step.record.as_ref().err()))
         .collect();
     assert_eq!(read[0], ("unit", None));
-    assert_eq!(
-        read[1],
-        (
-            "lint",
-            Some(&Not::Unknown {
-                schema: "provable.step.v7".into()
-            })
-        )
-    );
+    assert!(matches!(read[1], ("lint", Some(Not::Unknown { schema, .. })) if schema == "provable.step.v7"));
     assert!(matches!(read[2], ("docs", Some(Not::Damaged { .. }))));
+}
+
+#[test]
+fn what_a_step_used_is_seen_not_seen_with_why_or_not_said() {
+    let state = State::new();
+    state.begin("run", GONE, &["seen", "unseen", "unsaid", "odd"]);
+    let usage = Usage {
+        user_seconds: 1.5,
+        system_seconds: 0.5,
+        whole: true,
+        ..Usage::default()
+    };
+    state.end("run", 1, "seen", |record| {
+        record
+            .output
+            .insert("usage".into(), serde_json::to_value(&usage).unwrap());
+    });
+    state.end("run", 2, "unseen", |record| {
+        let why = serde_json::json!({"unobserved": "the system does not say"});
+        record.output.insert("usage".into(), why);
+        let why = serde_json::json!({"not_observed": "the collector is stopped"});
+        record.output.insert("observed".into(), why);
+    });
+    state.end("run", 3, "unsaid", |_| {});
+    state.end("run", 4, "odd", |record| {
+        record
+            .output
+            .insert("usage".into(), serde_json::json!({"user_seconds": "long"}));
+    });
+    let steps = steps(&state.run("run")).unwrap();
+    let line = |at: usize| steps.ended[at].record.as_ref().unwrap();
+    assert_eq!(line(0).usage, Ok(Said::Seen(usage)));
+    assert_eq!(line(0).seen, Ok(Said::Nothing));
+    assert_eq!(line(1).usage, Ok(Said::Unseen("the system does not say".into())));
+    assert_eq!(line(1).seen, Ok(Said::Unseen("the collector is stopped".into())));
+    assert_eq!(line(2).usage, Ok(Said::Nothing));
+    // A value that is not of its shape is said as that, and the rest of the record is read.
+    assert!(
+        line(3)
+            .usage
+            .as_ref()
+            .is_err_and(|why| why.contains("`usage` cannot be read"))
+    );
+    assert_eq!(line(3).state, State_::Succeeded);
 }
 
 #[test]

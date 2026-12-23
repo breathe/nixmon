@@ -2087,7 +2087,7 @@ checksum = "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5"
 [[package]]
 name = "provable-records"
 version = "0.0.0"
-source = "git+https://github.com/breathe/provable?rev=871e430c4d849f6955cd8582625d50ccd8759593#871e430c4d849f6955cd8582625d50ccd8759593"
+source = "git+https://github.com/breathe/provable?rev=bca0857876f6cdbaf8bb61095d72c824a1d38602#bca0857876f6cdbaf8bb61095d72c824a1d38602"
 dependencies = [
  "serde",
  "serde_json",
@@ -2096,7 +2096,7 @@ dependencies = [
 [[package]]
 name = "provable-steps"
 version = "0.0.0"
-source = "git+https://github.com/breathe/provable?rev=871e430c4d849f6955cd8582625d50ccd8759593#871e430c4d849f6955cd8582625d50ccd8759593"
+source = "git+https://github.com/breathe/provable?rev=bca0857876f6cdbaf8bb61095d72c824a1d38602#bca0857876f6cdbaf8bb61095d72c824a1d38602"
 dependencies = [
  "provable-records",
  "rustix 1.1.6",

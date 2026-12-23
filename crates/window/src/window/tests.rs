@@ -113,8 +113,118 @@ fn a_step_whose_record_cannot_be_read_is_shown_with_why_beside_those_that_can() 
     let mut window = Window::open(folder.0.clone());
     click(&mut window, "2026-11-23T10:15:00.000Z  prove");
     assert!(shows(&window, "succeeded  (2.5 s)"));
-    assert!(shows(&window, "a record nixmon cannot read (provable.step.v7)"));
+    // In the reader's own words, which say that a later provable wrote it.
+    let steps = runs::steps(&folder.run("run")).unwrap();
+    let cannot = steps.ended[1].record.as_ref().unwrap_err().said();
+    assert!(
+        cannot.contains("provable.step.v7, which a later provable wrote"),
+        "{cannot}"
+    );
+    assert!(shows(&window, &cannot));
     assert!(shows(&window, "lint") && shows(&window, "docs"));
+}
+
+#[test]
+fn a_step_picked_shows_what_it_used_and_what_was_seen_of_it() {
+    use provable_steps::output::{Observed, Usage, Used};
+    let folder = Folder::new();
+    folder.begin("run", GONE, &["unit", "lint", "docs"]);
+    folder.end("run", 1, "unit", |record| {
+        let usage = Usage {
+            user_seconds: 1.5,
+            system_seconds: 0.5,
+            memory_peak_bytes: 3 * 1_048_576,
+            disk_read_bytes: 2_048,
+            whole: true,
+            ..Usage::default()
+        };
+        record
+            .output
+            .insert("usage".into(), serde_json::to_value(usage).unwrap());
+        let seen = Observed {
+            observer: "provable-collector".into(),
+            version: "1".into(),
+            processes: 4,
+            opens: 90,
+            looks: 7,
+            outside: [("/etc/ssl".to_owned(), 2), ("/usr/share".to_owned(), 1)].into(),
+            paths: vec![
+                ("/etc/ssl/openssl.cnf".into(), "r".into()),
+                ("/usr/share/zoneinfo/UTC".into(), "-".into()),
+            ],
+            more: 5,
+            lost: true,
+            used: Some(Used {
+                cpu_seconds: 2.0,
+                machine_cpu_seconds: 2.5,
+                energy_joules: Some(30.0),
+                drawn_joules: Some(40.0),
+                energy_by: "cores".into(),
+                whole: false,
+                ..Used::default()
+            }),
+            ..Observed::default()
+        };
+        record
+            .output
+            .insert("observed".into(), serde_json::to_value(seen).unwrap());
+    });
+    folder.end("run", 2, "lint", |record| {
+        let why = serde_json::json!({"unobserved": "the system does not say"});
+        record.output.insert("usage".into(), why);
+        let why = serde_json::json!({"not_observed": "the collector is stopped"});
+        record.output.insert("observed".into(), why);
+    });
+    folder.end("run", 3, "docs", |record| {
+        let seen = Observed {
+            used: Some(Used {
+                energy_by: "none".into(),
+                whole: true,
+                ..Used::default()
+            }),
+            ..Observed::default()
+        };
+        record
+            .output
+            .insert("observed".into(), serde_json::to_value(seen).unwrap());
+    });
+    let mut window = Window::open(folder.0.clone());
+    click(&mut window, "2026-11-23T10:15:00.000Z  prove");
+
+    click(&mut window, "unit");
+    for words in [
+        "processor time 2.00 s (1.50 s its own, 0.50 s the system's for it)",
+        "memory at most 3.0 MiB",
+        "disk: 2.0 KiB read, 0 B written",
+        "watched by provable-collector 1",
+        "events were lost while it ran: the counts below are not all there was",
+        "4 processes, 90 opens, 7 looks",
+        "3 outside its key",
+        "its processes ran 2.00 s of the 2.50 s anything ran",
+        "energy 30.0 J of the 40.0 J drawn, reckoned by cores",
+        "not all of what it used was counted",
+        "r  /etc/ssl/openssl.cnf\n-  /usr/share/zoneinfo/UTC\nand 5 more paths",
+    ] {
+        assert!(shows(&window, words), "{words:?}");
+    }
+
+    // What was not seen is said with why, apart from nothing having been used.
+    click(&mut window, "lint");
+    assert!(shows(
+        &window,
+        "what it used was not seen, because the system does not say"
+    ));
+    assert!(shows(&window, "not watched, because the collector is stopped"));
+
+    // A machine that counts no energy has no figure for it, and a step nothing was said of
+    // is not one that used nothing.
+    click(&mut window, "docs");
+    assert!(shows(&window, "energy is not counted on this machine"));
+    assert!(shows(&window, "what it used: nothing was said"));
+    assert!(!shows(
+        &window,
+        "events were lost while it ran: the counts below are not all there was"
+    ));
 }
 
 #[test]

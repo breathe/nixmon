@@ -32,8 +32,8 @@
       # provable's reader is two crates of provable's repository, taken by the commit
       # Cargo.lock names: the hash of that commit's source, for each.
       readerHashes = {
-        "provable-records-0.0.0" = "sha256-WbvTJhf/dW4Wc2SO8EMvVbX9wDM17bTkiIHUZk4bRWA=";
-        "provable-steps-0.0.0" = "sha256-WbvTJhf/dW4Wc2SO8EMvVbX9wDM17bTkiIHUZk4bRWA=";
+        "provable-records-0.0.0" = "sha256-+jUSBe5hYXzA/W3eeAsIoviTjGnYsEUFXpz1fG8N5HQ=";
+        "provable-steps-0.0.0" = "sha256-+jUSBe5hYXzA/W3eeAsIoviTjGnYsEUFXpz1fG8N5HQ=";
       };
 
       # Everything the crate reads: its key.

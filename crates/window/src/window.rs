@@ -9,6 +9,7 @@ use crate::runs::{self, Log, Not, RunShown, Stands, StepShown, StepsShown};
 use iced::widget::{button, column, container, row, scrollable, text};
 use iced::{Element, Font, Length};
 use provable_steps::State;
+use provable_steps::output::{Observed, Said, Usage};
 use provable_steps::runs::{Removed, Rule, Run};
 use std::path::PathBuf;
 
@@ -33,7 +34,6 @@ pub mod said {
     pub const READ_AGAIN: &str = "read again";
     pub const MORE_OF_THE_LOG: &str = "more of the log";
     pub const DID_NOT_RUN: &str = "it did not run here: a pass stood in for it";
-    pub const NOT_READ_YET: &str = "a step's use is not read yet";
 
     pub fn stands(stands: &runs::Read<Stands>) -> String {
         match stands {
@@ -106,6 +106,130 @@ pub mod said {
             Rule::Budget => "the runs' printing was over its budget",
         };
         format!("not kept: let go at {}, because {rule}", removed.at)
+    }
+
+    fn bytes(bytes: u64) -> String {
+        match bytes {
+            0..1_024 => format!("{bytes} B"),
+            1_024..1_048_576 => format!("{:.1} KiB", bytes as f64 / 1_024.0),
+            1_048_576..1_073_741_824 => format!("{:.1} MiB", bytes as f64 / 1_048_576.0),
+            _ => format!("{:.1} GiB", bytes as f64 / 1_073_741_824.0),
+        }
+    }
+
+    /// What a step's command used of the machine, as provable counted it, a line for each
+    /// thing. What was not seen is a line that says so, with why.
+    pub fn usage(usage: &Result<Said<Usage>, String>) -> Vec<String> {
+        let usage = match usage {
+            Ok(Said::Seen(usage)) => usage,
+            Ok(Said::Unseen(why)) => return vec![format!("what it used was not seen, because {why}")],
+            Ok(Said::Nothing) => return vec!["what it used: nothing was said".into()],
+            Err(why) => return vec![why.clone()],
+        };
+        let mut lines = vec![format!(
+            "processor time {:.2} s ({:.2} s its own, {:.2} s the system's for it)",
+            usage.user_seconds + usage.system_seconds,
+            usage.user_seconds,
+            usage.system_seconds
+        )];
+        lines.push(format!("memory at most {}", bytes(usage.memory_peak_bytes)));
+        lines.push(format!(
+            "disk: {} read, {} written",
+            bytes(usage.disk_read_bytes),
+            bytes(usage.disk_written_bytes)
+        ));
+        if let Some(joules) = usage.energy_joules {
+            lines.push(format!("energy {joules:.1} J"));
+        }
+        if !usage.whole {
+            lines.push("not all of it: it was read before the command had ended".into());
+        }
+        if let Some(covered) = usage.covered.filter(|covered| *covered < 1.0) {
+            let percent = covered * 100.0;
+            lines.push(format!(
+                "memory and disk are of the processes that had {percent:.0}% of the time"
+            ));
+        }
+        lines
+    }
+
+    /// What the machine's observer saw of a step, a line for each thing, and then the paths
+    /// it reached outside its key, each with how.
+    pub fn seen(seen: &Result<Said<Observed>, String>) -> (Vec<String>, Vec<String>) {
+        let seen = match seen {
+            Ok(Said::Seen(seen)) => seen,
+            Ok(Said::Unseen(why)) => return (vec![format!("not watched, because {why}")], vec![]),
+            Ok(Said::Nothing) => return (vec!["not watched: nothing was said".into()], vec![]),
+            Err(why) => return (vec![why.clone()], vec![]),
+        };
+        let mut lines = vec![format!("watched by {} {}", seen.observer, seen.version)];
+        // What is listed is not all there was: said before any count it bears on.
+        if seen.lost {
+            lines.push("events were lost while it ran: the counts below are not all there was".into());
+        }
+        if seen.behind {
+            lines.push(
+                "the observer had not written up to its end: the counts below are not all there was".into(),
+            );
+        }
+        if seen.unread > 0 {
+            lines.push(format!(
+                "{} lines of the observer's could not be read",
+                seen.unread
+            ));
+        }
+        lines.push(format!(
+            "{} processes, {} opens, {} looks",
+            seen.processes, seen.opens, seen.looks
+        ));
+        let outside: usize = seen.outside.values().sum();
+        lines.push(format!("{outside} outside its key"));
+        if seen.refused > 0 {
+            lines.push(format!("{} refused by its confinement", seen.refused));
+        }
+        if seen.unresolved > 0 {
+            lines.push(format!(
+                "{} of a path that could not be made whole",
+                seen.unresolved
+            ));
+        }
+        match &seen.used {
+            None => lines.push("what it used was not counted by the observer".into()),
+            Some(used) => {
+                lines.push(format!(
+                    "its processes ran {:.2} s of the {:.2} s anything ran",
+                    used.cpu_seconds, used.machine_cpu_seconds
+                ));
+                lines.push(match (used.energy_joules, used.drawn_joules) {
+                    _ if used.energy_by == "none" => "energy is not counted on this machine".into(),
+                    (Some(its), Some(drawn)) => format!(
+                        "energy {its:.1} J of the {drawn:.1} J drawn, reckoned by {}",
+                        used.energy_by
+                    ),
+                    (Some(its), None) => format!("energy {its:.1} J, reckoned by {}", used.energy_by),
+                    (None, _) => "energy: nothing was said".into(),
+                });
+                if let (Some(received), Some(sent)) = (used.received_bytes, used.sent_bytes) {
+                    lines.push(format!(
+                        "network: {} received, {} sent",
+                        bytes(received),
+                        bytes(sent)
+                    ));
+                }
+                if !used.whole {
+                    lines.push("not all of what it used was counted".into());
+                }
+            }
+        }
+        let mut paths: Vec<String> = seen
+            .paths
+            .iter()
+            .map(|(path, how)| format!("{how:<2} {path}"))
+            .collect();
+        if seen.more > 0 {
+            paths.push(format!("and {} more paths", seen.more));
+        }
+        (lines, paths)
     }
 
     /// How many more runs there are than are shown.
@@ -332,7 +456,6 @@ impl Window {
             }
             Err(not) => list = list.push(text(not.said())),
         }
-        list = list.push(text(said::NOT_READ_YET).size(13));
         scrollable(list).into()
     }
 
@@ -350,24 +473,51 @@ impl Window {
                 let ended = steps.ended.iter().find(|ended| &ended.step == step);
                 ended.is_some_and(|ended| matches!(&ended.record, Ok(line) if line.state == State::Reused))
             });
-        match printed {
+        let mut shown = column![].spacing(4);
+        if let Some(line) = self.picked_line() {
+            for words in said::usage(&line.usage) {
+                shown = shown.push(text(words).size(13));
+            }
+            let (lines, paths) = said::seen(&line.seen);
+            for words in lines {
+                shown = shown.push(text(words).size(13));
+            }
+            if !paths.is_empty() {
+                shown = shown.push(text(paths.join("\n")).font(Font::MONOSPACE).size(12));
+            }
+        }
+        let printed: Element<'_, Message> = match printed {
             Printed::None if reused => text(said::DID_NOT_RUN).into(),
             Printed::Text { bytes, .. } if bytes.is_empty() => text(said::NOTHING_PRINTED).into(),
             Printed::Text { bytes, whole, .. } => {
-                let mut shown = column![
+                let mut log = column![
                     text(String::from_utf8_lossy(bytes).into_owned())
                         .font(Font::MONOSPACE)
                         .size(13)
                 ];
                 if !whole {
-                    shown = shown.push(button(text(said::MORE_OF_THE_LOG)).on_press(Message::MoreOfTheLog));
+                    log = log.push(button(text(said::MORE_OF_THE_LOG)).on_press(Message::MoreOfTheLog));
                 }
-                scrollable(shown).width(Length::Fill).into()
+                log.into()
             }
             Printed::None => text(said::NOTHING_PRINTED).into(),
             Printed::NotKept(removed) => text(said::not_kept(removed)).into(),
             Printed::Not(not) => text(not.said()).into(),
-        }
+        };
+        scrollable(shown.push(printed)).width(Length::Fill).into()
+    }
+
+    /// The record of the step picked, when it ended and its record was read.
+    fn picked_line(&self) -> Option<&runs::StepLine> {
+        let (step, _) = self.step.as_ref()?;
+        let (_, steps) = self.run.as_ref()?;
+        let ended = steps
+            .as_ref()
+            .ok()?
+            .ended
+            .iter()
+            .find(|ended| &ended.step == step)?;
+        ended.record.as_ref().ok()
     }
 }
 

@@ -7,6 +7,7 @@
 //! turned into an empty list or a zero.
 
 use provable_records::Error;
+use provable_steps::output::{Observed, Said, Usage};
 use provable_steps::runs::{Removed, Run, Standing};
 use provable_steps::{State, StepRecord};
 use std::io::{ErrorKind, Read as _, Seek, SeekFrom};
@@ -16,8 +17,8 @@ use std::path::Path;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Not {
     /// A record of a form this nixmon does not know, which says which it is: one a later
-    /// provable wrote, or a record of another kind.
-    Unknown { schema: String },
+    /// provable wrote, or a record of another kind. `said` is the reader's own account of it.
+    Unknown { schema: String, said: String },
     /// A record that is not what it claims to be. One being written is never seen, so this
     /// one is damaged.
     Damaged { why: String },
@@ -28,13 +29,11 @@ pub enum Not {
 
 impl Not {
     fn of(error: Error) -> Not {
+        let said = error.to_string();
         match error {
-            // The reader gives what the record says its form is as JSON: a name is in quotes.
             Error::Schema {
-                found: Some(found), ..
-            } if serde_json::from_str::<String>(&found).is_ok() => Not::Unknown {
-                schema: serde_json::from_str(&found).unwrap_or(found),
-            },
+                found: Some(schema), ..
+            } => Not::Unknown { schema, said },
             Error::Io { .. } => Not::Refused {
                 why: error.to_string(),
             },
@@ -48,7 +47,8 @@ impl Not {
     /// For a person, in a few words.
     pub fn said(&self) -> String {
         match self {
-            Not::Unknown { schema } => format!("a record nixmon cannot read ({schema})"),
+            // The reader says whether a later provable wrote it, and what to read it with.
+            Not::Unknown { said, .. } => format!("a record nixmon cannot read: {said}"),
             Not::Damaged { why } => format!("damaged: {why}"),
             Not::Refused { why } => format!("not readable: {why}"),
         }
@@ -146,10 +146,15 @@ pub fn shown(run: &Run) -> RunShown {
     }
 }
 
-/// What a step's record says that the list of steps shows. What the step used and what was
-/// seen of it are not here: they wait for the reader to give them types.
+/// What a step's record says that the window shows.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StepLine {
+    /// What its command's processes used of the machine, as provable itself counted it:
+    /// seen, not seen and why, or nothing said. An error: the value is not of the shape its
+    /// record's form gives it.
+    pub usage: Result<Said<Usage>, String>,
+    /// What the machine's observer saw of it, the same.
+    pub seen: Result<Said<Observed>, String>,
     pub state: State,
     pub attempt: u32,
     /// Why it is not a success, in a line.
@@ -173,6 +178,8 @@ impl StepLine {
             _ => None,
         };
         StepLine {
+            usage: record.usage().map_err(|unreadable| unreadable.to_string()),
+            seen: record.seen().map_err(|unreadable| unreadable.to_string()),
             state: record.state,
             attempt: record.attempt,
             command_seconds: record.command_seconds(),

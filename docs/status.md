@@ -38,10 +38,17 @@ is the tracing daemon the design replaces.
   starts it.
 - **Why a step ran again** is in a step's record with no type (`reuse`). **After** the
   reader gives it one, as for a step's use.
-- **A list cut short and a raw file not kept** have no value yet: both are of what an
-  observer saw, which waits for the same types.
-- **A step's use** (time on the processors, energy, files outside, what was lost):
-  **after** the reader gives those values types.
+- **A raw file that was not kept** is not said: the reader does not tell one that was let
+  go for its size from one never written. **After** it does.
+- **A step's use has been shown of no real step.** What a step used and what was seen of
+  it are read and shown, and tested with records made for the tests. No repository on the
+  machine this was written on had a step an observer watched in its last two days of
+  runs, so the window has not drawn one.
+- **A take of provable moves one of three pins.** The reader is named in the flake's lock,
+  by its commit in `crates/window/Cargo.toml`, and by the hash of its source in
+  `flake.nix`. The take that the gate makes by itself moves the first. Until it moves all
+  three, the other two are moved by hand, and records of a form the reader does not know
+  are shown as that.
 - **"Ended" is worked out, not recorded**: a run killed between two of its steps reads as
   ended. **After** provable has a run record its end.
 
