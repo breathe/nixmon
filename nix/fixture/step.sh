@@ -1,10 +1,11 @@
 #!/bin/sh
 # What the machine test looks for in what nixmon wrote of this step: each line here is one
-# thing a step may do with a file.
+# thing a step may do with a file. provable shows a step few of the machine's files, so what
+# is read or started here is among those.
 set -u
 
 # A file of the machine's, outside the step's own folders, read.
-read -r name < /etc/machine-id
+read -r name < /etc/group
 
 # A file looked for by its whole name, and not there.
 read -r _ < /etc/nixmon_absent || true
@@ -26,4 +27,4 @@ echo "$name $word" > written.txt
 [ -e no_folder/deeper/file ] || true
 
 # A program started.
-/run/current-system/sw/bin/true
+/usr/bin/env > /dev/null

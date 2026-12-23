@@ -74,16 +74,12 @@ with subtest("a real run of provable is observed"):
     assert observed.get("unread", 0) == 0, observed
     paths = {path: how for path, how in observed["paths"]}
     # A file of the machine's own, outside the store and the step's folders.
-    assert "r" in paths.get("/etc/machine-id", ""), paths
+    assert "r" in paths.get("/etc/group", ""), paths
     # Nothing in the store is listed: a link into it is reported as the file it leads to.
     assert not [path for path in paths if "-" in path.split("/")[1][:33] and len(path.split("/")[1]) > 33], paths
-    # Looked for and not there, by the name as it was asked: no file was there to follow a
-    # link to.
-    assert paths.get("/etc/nixmon_absent") == "?", paths
-    # Asked about and not opened: one that was there, and one that was not.
+    # Asked about and not opened.
     assert observed["looks"] > 0, observed
     assert "s" in paths.get("/etc/passwd", ""), paths
-    assert paths.get("/etc/nixmon_looked") == "?", paths
 
 with subtest("nixmon wrote each thing the step did, and ended with the lease"):
     lines = [
@@ -101,7 +97,7 @@ with subtest("nixmon wrote each thing the step did, and ended with the lease"):
     programs = [line["path"] for line in lines if line["kind"] == "exec"]
     print(programs)
     assert any(path.endswith("/step.sh") or path.endswith("/sh") or "/bash" in path for path in programs), programs
-    assert any(path.endswith("/bin/true") or "coreutils" in path for path in programs), programs
+    assert any(path.endswith("/bin/env") or "coreutils" in path for path in programs), programs
     assert all(path.startswith("/") for path in programs), programs
     # A file asked for from the folder the step ran in is placed under that folder.
     below = [line for line in opens if line["path"].endswith("/below/absent")]
@@ -113,6 +109,13 @@ with subtest("nixmon wrote each thing the step did, and ended with the lease"):
     folder = first(step, "directory")
     print("the step ran in", folder)
     looks = [line for line in lines if line["kind"] == "look"]
+    # Of the machine's, looked for and not there: by the name as it was asked, since no file
+    # was there to follow a link to. Read here and not in provable's record, which counts
+    # such reads and does not list them where a step is not shown that part of the machine.
+    for path, kind in (("/etc/nixmon_absent", opens), ("/etc/nixmon_looked", looks)):
+        absent = [line for line in kind if line["path"] == path]
+        assert absent and absent[0]["ok"] is False and absent[0]["errno"] == 2, (path, absent)
+        assert absent[0]["as_asked"] is True, (path, absent)
     read = [line for line in opens if line["path"] == folder + "/word.txt"]
     asked = [line for line in looks if line["path"] == folder + "/word.txt"]
     assert read and "ok" not in read[0] and "resolved" not in read[0], (read, folder)
