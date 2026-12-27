@@ -18,11 +18,11 @@
     },
     "provable": {
       "locked": {
-        "lastModified": 1798343612,
-        "narHash": "sha256-HXn8XHRqR55dlcEjgCxpcZ7EJbnTPoDapF9lzyhI44Q=",
+        "lastModified": 1798345249,
+        "narHash": "sha256-tMSP/a2BczUu6ystkeA95+lz/xXGe+NjteHLN2zJKSM=",
         "ref": "refs/provable/channel/main",
-        "rev": "f9e899ad0b54343af01182ed91d1fe4ebe008c64",
-        "revCount": 508,
+        "rev": "db64fbb9740962dfbdbfddb1972d791a192a84fd",
+        "revCount": 516,
         "type": "git",
         "url": "https://github.com/breathe/provable"
       },
