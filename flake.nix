@@ -187,14 +187,7 @@
       # no other project's record in its place.
       provable.project = "nixmon";
 
-      provable.targets.main.checks.${system} = [
-        "fmt"
-        "clippy"
-        "compile"
-        "tests"
-        "observed-latest"
-        "observed-default"
-      ];
+      provable.targets.main.systems = [ system ];
 
       # The gate admits each commit that lands on main, with nobody asking.
       provable.targets.main.on.branch = "main";
