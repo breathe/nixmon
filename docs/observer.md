@@ -115,7 +115,7 @@ the watch ends:
 | Said | Meaning |
 |---|---|
 | `over_ms` | The stretch the line is of: since the counters were last taken. A stretch in which the tree did not run has no line, so the stretches of the lines do not add up to the watch. |
-| `cpu_us` | How long the tree's tasks held a processor in the stretch, over every processor, in microseconds. Measured: the kernel counts each stretch a task held a processor when the stretch ends, and the daemon adds the stretches that still go on when it reads. |
+| `cpu_us` | How long the tree's tasks held a processor in the stretch, over every processor, in microseconds. Measured by the clock, from when a task takes a processor to when it leaves: the programs in the kernel count each such stretch when it ends, and the daemon adds the stretches that still go on when it reads. In a machine that runs under another this is more than the kernel's own count for the task (what `times` says), by what the machine underneath took the processor away for: measured with every processor of the one underneath busy, a loop the kernel counted 571 ms for was said to have held a processor for 964 ms. |
 | `machine_cpu_us` | The same for every task on the machine but the idle ones. |
 | `pids` | Each process of the tree that ran, with its time. A process that ended is in the line after its end, with its last moments. |
 | `package_uj` | What the processor package says it drew in the stretch, in microjoules. Left out where the machine has no such counter. |
@@ -148,7 +148,8 @@ What this reckoning does not know, and so does not say:
 
 The energy counters are the ones the kernel offers as events (`power`, `power_core`),
 which CAP_PERFMON lets the daemon read; it needs nothing it did not have. The machine
-test holds what is said of time, with loops of a known length. It runs in a virtual
+test holds what is said of time for each of two loops: no less than the kernel counted
+for the loop, and no more than the loop had been. It runs in a virtual
 machine, which has no energy counter: no test holds the reading of a real counter, and
 what the reckoning does with counts is held by tests of its own.
 

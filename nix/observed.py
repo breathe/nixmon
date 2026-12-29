@@ -175,13 +175,36 @@ with subtest("a file copied without a byte of it being read is still seen to be 
     assert copied[-1]["ended"] == "lease", copied[-1]
 
 with subtest("a watch that asks what the tree uses is told how long it ran"):
-    # A loop that holds a processor for two seconds, and a second that runs beside it for
-    # one. The lease is held a little longer than both.
+    # A loop that holds a processor until it is told to stop, and then writes what the
+    # kernel itself counted for it, and how long it had been. What nixmon says of a loop is
+    # held between the two, and not against how long the loop was meant to run: how much
+    # of that a loop is given a processor depends on what else the machine under this one
+    # is doing. With that machine at rest the two are close.
+    machine.succeed(
+        "cat > /tmp/loop.sh <<'EOF'\n"
+        "#!/bin/sh\n"
+        "name=$1\n"
+        'echo $$ > "$name.pid"\n'
+        "stopped() {\n"
+        '    times > "$name.times"\n'
+        "    read -r up _ < /proc/uptime\n"
+        "    read -r stat < /proc/$$/stat\n"
+        "    set -- $stat\n"
+        '    echo "$up ${22}" > "$name.been"\n'
+        "    exit 0\n"
+        "}\n"
+        "trap stopped TERM\n"
+        "while :; do :; done\n"
+        "EOF\n"
+        "chmod 755 /tmp/loop.sh"
+    )
+    # One loop is stopped after two seconds, and a second that runs beside it after one.
+    # The lease is held a little longer than both.
     machine.succeed(
         "su - asker -c '"
         "(sleep 5 | nixmon-observe --usage --root $$ --out /tmp/used.jsonl &) ; "
         "until grep -q ready /tmp/used.jsonl 2>/dev/null; do sleep 0.1; done; "
-        "timeout 2 sh -c \"while :; do :; done\" & timeout 1 sh -c \"while :; do :; done\" ; wait; "
+        "timeout 2 /tmp/loop.sh /tmp/two & timeout 1 /tmp/loop.sh /tmp/one ; wait; "
         "until grep -q observed /tmp/used.jsonl; do sleep 0.1; done'"
     )
     used = [json.loads(line) for line in machine.succeed("cat /tmp/used.jsonl").splitlines()]
@@ -191,25 +214,43 @@ with subtest("a watch that asks what the tree uses is told how long it ran"):
     lines = [line for line in used if line["kind"] == "usage"]
     # Said as it goes, not only at the end.
     assert len(lines) >= 2, lines
-    # And as it happens: a loop that holds a processor is counted while it holds it. In the
-    # first second both loops ran, each on a processor of its own.
-    assert 1_600_000 <= lines[0]["cpu_us"] <= 2_300_000, lines[0]
     tree = sum(line["cpu_us"] for line in lines)
-    # Three seconds of loops, and little else: the shells and the waiting cost almost nothing.
-    assert 2_700_000 <= tree <= 3_600_000, tree
     for line in lines:
         # The tree's time is part of the machine's, and no more than every processor for
         # the whole stretch.
         assert line["cpu_us"] <= line["machine_cpu_us"] <= 2 * 1000 * line["over_ms"] + 100_000, line
         # The processes' times are the tree's, but for a stretch that ended as they were read.
         assert abs(sum(ran for _, ran in line["pids"]) - line["cpu_us"]) <= 20_000, line
-    # Each loop is a process of its own, with its own time.
-    each = {}
-    for line in lines:
-        for process, ran in line["pids"]:
-            each[process] = each.get(process, 0) + ran
-    loops = sorted(ran for ran in each.values() if ran > 500_000)
-    assert len(loops) == 2 and 800_000 <= loops[0] <= 1_300_000 and 1_700_000 <= loops[1] <= 2_300_000, each
+
+    def loop(name):
+        # A loop's process, and in microseconds what the kernel counted for it and how long
+        # it had been, both as it was told to stop. `times` says first what the shell itself
+        # used, as minutes and seconds. The machine says how long it has been up in seconds,
+        # and when a process began in hundredths of one.
+        process = int(machine.succeed(f"cat /tmp/{name}.pid"))
+        own = machine.succeed(f"cat /tmp/{name}.times").splitlines()[0]
+        spent = [part.rstrip("s").split("m") for part in own.split()]
+        counted = sum(round((60 * int(minutes) + float(seconds)) * 1_000_000) for minutes, seconds in spent)
+        up, began = machine.succeed(f"cat /tmp/{name}.been").split()
+        return process, counted, round(float(up) * 1_000_000) - int(began) * 10_000
+
+    loops = [loop("one"), loop("two")]
+    print(loops)
+    for process, counted, been in loops:
+        said = sum(ran for line in lines for told, ran in line["pids"] if told == process)
+        # Each loop is a process of its own, with its own time: no less than the kernel
+        # counted for it, which leaves out what the machine underneath took away, and no
+        # more than the loop had been, with what it took to write that down and to end.
+        assert counted - 2_000 <= said <= been + 120_000, (process, said, counted, been)
+        # The loop did run: were it not so, the first of these would hold of anything said.
+        assert counted > 0, (process, counted)
+    # And as it happens: the loop that ran through more than one stretch is counted in more
+    # than one line, while it holds its processor and not when it ends.
+    long = [ran for line in lines for told, ran in line["pids"] if told == loops[1][0]]
+    assert len(long) >= 2 and long[0] > 0, long
+    # The tree's time is the loops' and that of what ran beside them (the shells, and what
+    # waited for the lease to end), whose cost is the machine's to set.
+    assert sum(counted for _, counted, _ in loops) <= tree + 2_000, (loops, tree)
     # This machine has no counter of energy, or says how the tree's is reckoned.
     energy = used[0]["usage"]["energy"]
     assert energy in ("none", "package", "cores"), used[0]
