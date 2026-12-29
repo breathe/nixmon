@@ -101,14 +101,17 @@
         meta.mainProgram = "nixmon";
       };
 
-      # What the checks run with. provable is not in it, so a new provable does not make
-      # every check run again.
+      # provable's one Rust for every project: cargo, rustc, clippy and rustfmt. The checks
+      # run with it. The packages above do not: the machine tests evaluate them again inside
+      # a check, where nothing can be fetched, and this comes from provable's source, which
+      # is fetched.
+      rust = provable'.lib.rust { inherit self pkgs; };
+
+      # What the checks run with. provable's command is not in it, so a new provable does
+      # not make every check run again unless it brings another Rust.
       toolchain = pkgs.mkShell {
         packages = [
-          pkgs.cargo
-          pkgs.rustc
-          pkgs.rustfmt
-          pkgs.clippy
+          rust
           pkgs.cargo-nextest
         ];
         env = bpf;
