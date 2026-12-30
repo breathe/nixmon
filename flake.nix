@@ -209,6 +209,8 @@
       provable.targets.main.channelKeys = [
         (lib.removeSuffix "\n" (builtins.readFile ./keys/machine.pub))
         (lib.removeSuffix "\n" (builtins.readFile ./keys/machine_mldsa65.pub))
+        # The one before it, until the machine signs with the new one.
+        (lib.removeSuffix "\n" (builtins.readFile ./keys/machine_mldsa65_before.pub))
       ];
     };
 }
