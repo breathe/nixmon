@@ -28,6 +28,15 @@ def first(record, name):
     return None
 
 
+def contents_of(files):
+    """What `files` hold, read through the folder the machine shares with the test. A
+    command's output comes over the machine's console, which loses parts of it when the host
+    is busy."""
+    name = f"read-{len(list(machine.shared_dir.iterdir()))}"
+    machine.succeed(f"cat {files} > /tmp/shared/{name}")
+    return (machine.shared_dir / name).read_text()
+
+
 def attached():
     """The tracing programs attached in the kernel now, whoever attached them."""
     links = json.loads(machine.succeed("bpftool -j link show"))
@@ -51,7 +60,7 @@ with subtest("one who is not of the group cannot ask"):
     machine.succeed(
         "su stranger -c 'nixmon-observe --root $$ --out /tmp/stranger.jsonl < /dev/null'"
     )
-    told = json.loads(machine.succeed("cat /tmp/stranger.jsonl"))
+    told = json.loads(contents_of("/tmp/stranger.jsonl"))
     assert told["ready"] is False and "could not be reached" in told["why"], told
 
 with subtest("a real run of provable is observed"):
@@ -61,7 +70,7 @@ with subtest("a real run of provable is observed"):
             "su - asker -c 'cd fixture && provable prove --observer /run/current-system/sw/bin/nixmon-observe 2>&1'"
         )
     )
-    step = json.loads(machine.succeed("cat /home/asker/fixture/.provable/runs/*/steps/*_step.json"))
+    step = json.loads(contents_of("/home/asker/fixture/.provable/runs/*/steps/*_step.json"))
     print(json.dumps(step, indent=1))
     observed = step["output"]["observed"]
     assert observed["observer"] == "nixmon", observed
@@ -84,7 +93,7 @@ with subtest("a real run of provable is observed"):
 with subtest("nixmon wrote each thing the step did, and ended with the lease"):
     lines = [
         json.loads(line)
-        for line in machine.succeed("cat /home/asker/fixture/.provable/runs/*/observed.jsonl").splitlines()
+        for line in contents_of("/home/asker/fixture/.provable/runs/*/observed.jsonl").splitlines()
     ]
     kinds = {line["kind"] for line in lines}
     assert {"observer", "fork", "exec", "exit", "open", "look", "mark", "observed"} <= kinds, kinds
@@ -167,7 +176,7 @@ with subtest("a file copied without a byte of it being read is still seen to be 
         "cp --reflink=always source cloned && cp --reflink=never source copied && "
         "until grep -q observed /tmp/copied.jsonl; do sleep 0.1; done'"
     )
-    copied = [json.loads(line) for line in machine.succeed("cat /tmp/copied.jsonl").splitlines()]
+    copied = [json.loads(line) for line in contents_of("/tmp/copied.jsonl").splitlines()]
     sources = [line for line in copied if line["kind"] == "open" and line["path"] == "/mnt/shared/source"]
     print(sources)
     # Once by the copy that shares blocks, and once by the copy the kernel makes.
@@ -207,7 +216,7 @@ with subtest("a watch that asks what the tree uses is told how long it ran"):
         "timeout 2 /tmp/loop.sh /tmp/two & timeout 1 /tmp/loop.sh /tmp/one ; wait; "
         "until grep -q observed /tmp/used.jsonl; do sleep 0.1; done'"
     )
-    used = [json.loads(line) for line in machine.succeed("cat /tmp/used.jsonl").splitlines()]
+    used = [json.loads(line) for line in contents_of("/tmp/used.jsonl").splitlines()]
     print([line for line in used if line["kind"] in ("observer", "usage", "observed")])
     assert "usage" in used[0]["covers"], used[0]
     assert used[0]["usage"]["every_ms"] == 1000, used[0]
@@ -262,6 +271,6 @@ with subtest("a watch that asks what the tree uses is told how long it ran"):
     assert attached() == without, (attached(), without)
 
 with subtest("a watch that does not ask is told nothing of it"):
-    plain = [json.loads(line) for line in machine.succeed("cat /tmp/copied.jsonl").splitlines()]
+    plain = [json.loads(line) for line in contents_of("/tmp/copied.jsonl").splitlines()]
     assert "usage" not in plain[0]["covers"] and "usage" not in plain[0], plain[0]
     assert not [line for line in plain if line["kind"] == "usage"]
